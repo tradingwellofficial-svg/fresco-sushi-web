@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-brand-cream font-sans text-brand-dark antialiased; }
+  h1, h2, h3 { @apply font-display; }
+  :focus-visible { outline: 3px solid #659B28; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
+  .btn-dark { @apply bg-brand-dark text-white hover:bg-black/80; }
+  .btn-ghost { @apply border border-brand-dark/20 bg-white text-brand-dark hover:bg-brand-mist; }
+  .field { @apply w-full rounded-xl border border-brand-dark/20 bg-white px-3 py-2.5 text-sm placeholder:text-brand-dark/40; }
+  .label { @apply mb-1 block text-xs font-semibold text-brand-dark/70; }
+}
+
+.fresco-pin {
+  width: 26px; height: 26px; background: #659B28; border: 3px solid #1D421E;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.leaflet-container { font-family: Inter, system-ui, sans-serif; }
