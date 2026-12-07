@@ -1,3 +1,5 @@
+import { normalize } from '../utils/format';
+
 // Catálogo oficial. Para cambiar un precio edita `price`.
 // price: null + priceLabel: 'Consultar' => se puede agregar al pedido y el precio se confirma por WhatsApp.
 
@@ -7,6 +9,7 @@ export const CATEGORIES = [
   { id: 'combos', label: 'Combos', hint: 'Tú eliges los roles' },
   { id: 'especiales', label: 'Rollos de la casa', hint: 'Precio por consultar' },
   { id: 'entradas', label: 'Entradas y ensaladas', hint: 'Ensaladas y ceviches' },
+  { id: 'bebidas', label: 'Bebidas', hint: 'Provisional: pronto sumaremos más' },
 ];
 
 const P = 5.99;
@@ -62,7 +65,33 @@ export const MENU = [
   { id: 'bocaditos', category: 'entradas', name: 'Bocaditos de Salmón', price: null, ingredients: 'Cama de salmón, queso crema, cebollín y pasta dinamita.' },
   { id: 'ceviche-esp', category: 'entradas', name: 'Ceviche Especial', price: null,
     ingredients: 'Róbalo, camarones, limón, leche de tigre, cebolla morada, pimentón, pasta de ajo y cilantro. Acompañado con galletas de pan árabe.' },
+
+  // F. Bebidas (PROVISIONAL: solo Agua y Café hasta que el socio confirme disponibilidad).
+  // Para agregar una bebida nueva basta con sumar un objeto aquí. `options` define lo que el cliente elige por unidad.
+  { id: 'agua', category: 'bebidas', name: 'Agua', price: null, provisional: true, ingredients: 'Agua.',
+    options: [{ id: 'temp', label: 'Temperatura', type: 'single', required: true, choices: ['Fría', 'Ambiente'] }] },
+  { id: 'cafe', category: 'bebidas', name: 'Café', price: null, provisional: true, ingredients: 'Café.',
+    options: [
+      { id: 'temp', label: 'Temperatura', type: 'single', required: true, choices: ['Caliente', 'Frío'] },
+      { id: 'size', label: 'Tamaño', type: 'single', required: true, choices: ['Pequeño', 'Grande'] },
+    ] },
 ].map((i) => ({ priceLabel: i.price == null ? 'Consultar' : null, ...i }));
 
 export const COMBO_ROLES = MENU.filter((i) => i.category === 'naturales' || i.category === 'tempurizados');
 export const getItem = (id) => MENU.find((i) => i.id === id);
+
+// Opciones por producto. Las bebidas traen las suyas; los platos permiten "Quitar ingredientes"
+// con los ingredientes removibles que realmente aparecen en su descripción.
+const REMOVABLE = ['cebollín', 'aguacate', 'queso crema', 'tocineta', 'pepino', 'wakame', 'cilantro', 'cebolla morada', 'pimentón'];
+const DISH_CATEGORIES = ['naturales', 'tempurizados', 'especiales', 'entradas'];
+
+export function getOptions(item) {
+  if (item.options) return item.options;
+  if (!DISH_CATEGORIES.includes(item.category)) return [];
+  const text = normalize(`${item.ingredients} ${item.topping || ''}`);
+  const choices = REMOVABLE.filter((r) => text.includes(normalize(r)));
+  return choices.length ? [{ id: 'sin', label: 'Quitar ingredientes', type: 'multi', required: false, choices }] : [];
+}
+export const hasRequired = (item) => getOptions(item).some((o) => o.required);
+export const missingRequired = (schema, opts) =>
+  schema.filter((o) => o.required && !(opts.find((x) => x.id === o.id)?.values || []).length).map((o) => o.label);

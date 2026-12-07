@@ -5,7 +5,7 @@ import { MENU } from '../data/menuData';
 import { money, normalize } from './format';
 
 const RAW = /salm[oó]n(?! tempur)|at[uú]n|ceviche|tartar/i;
-const dishes = MENU.filter((i) => i.category !== 'combos');
+const dishes = MENU.filter((i) => !['combos', 'bebidas'].includes(i.category));
 const label = (i) => `${i.name} (${i.price == null ? 'consultar precio' : money(i.price)})`;
 const list = (arr) => arr.slice(0, 8).map((i) => `• ${label(i)}`).join('\n') + (arr.length > 8 ? `\n...y ${arr.length - 8} más en la carta.` : '');
 const text = (i) => `${i.ingredients} ${i.topping || ''}`;
@@ -37,6 +37,7 @@ export function localAnswer(question) {
   if (has('salmon')) return `Con salmón:\n${list(dishes.filter((i) => /salm[oó]n/i.test(text(i))))}`;
   if (has('pollo', 'chicken')) return `Con pollo:\n${list(dishes.filter((i) => /pollo/i.test(text(i))))}`;
   if (has('camaron', 'langostino')) return `Con camarón o langostino:\n${list(dishes.filter((i) => /camar|langostino/i.test(text(i))))}`;
+  if (/\b(bebidas?|agua|cafe)\b/.test(q)) return 'Por ahora tenemos Agua y Café (bebidas provisionales; iremos sumando más). Los combos incluyen refresco.';
   if (has('combo')) return 'Combo 1: 24 piezas, 2 roles a elección y refresco de 1 L, $13. Combo 2: 36 piezas, 3 roles y refresco de 1.5 L, $19. Combo 3: 48 piezas, 4 roles y refresco de 2 L, $25. Todos incluyen 100 g de ensalada de wakame y cangrejo.';
   if (has('delivery', 'domicilio', 'envio', 'enviar')) return `El delivery cuesta $${BUSINESS.deliveryFee.toFixed(2)} fijos. Marca tu ubicación en el mapa o usa el GPS al confirmar tu pedido.`;
   if (has('donde', 'ubicacion', 'direccion', 'sambil', 'llegar')) return `Estamos en ${BUSINESS.address}.`;

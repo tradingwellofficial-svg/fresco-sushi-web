@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Image as ImageIcon } from 'lucide-react';
 import { BUSINESS } from '../data/config';
-import { formatDateTime, itemLine, mapsLink, modeLabel, money } from '../utils/format';
+import { formatDateTime, itemDetails, itemLine, mapsLink, modeLabel, money } from '../utils/format';
 
 // La factura usa estilos inline simples para que html2canvas la exporte idéntica a lo que se ve.
 const S = { ink: '#1D421E', green: '#659B28', line: '#e3e8d6', mist: '#F4F8E8' };
@@ -54,7 +54,7 @@ export default function Invoice({ order }) {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', margin: '16px 0', padding: '10px 12px', background: S.mist, borderRadius: 10 }}>
-            <div><div style={{ fontSize: 10, color: '#4b5a3f' }}>Nota de pedido</div><div style={{ fontWeight: 800, fontSize: 15 }}>{order.number}</div></div>
+            <div><div style={{ fontSize: 10, color: '#4b5a3f' }}>Nota de pedido</div><div style={{ fontWeight: 800, fontSize: 15 }}>{order.number}</div>{order.folio && <div style={{ fontSize: 10, color: '#4b5a3f' }}>Folio de consulta: {order.folio}</div>}</div>
             <div style={{ textAlign: 'right' }}><div style={{ fontSize: 10, color: '#4b5a3f' }}>Emitida</div><div style={{ fontWeight: 600 }}>{formatDateTime(order.issuedAt)}</div></div>
           </div>
 
@@ -79,7 +79,7 @@ export default function Invoice({ order }) {
               {items.map((i) => (
                 <tr key={i.key} style={{ borderBottom: `1px solid ${S.line}`, verticalAlign: 'top' }}>
                   <td style={{ padding: '7px 0' }}>{i.qty}</td>
-                  <td style={{ padding: '7px 6px 7px 0' }}>{itemLine(i)}{i.note && <div style={{ fontStyle: 'italic', color: '#4b5a3f' }}>Nota: {i.note}</div>}</td>
+                  <td style={{ padding: '7px 6px 7px 0' }}>{itemLine(i)}{itemDetails(i).map((d) => <div key={d} style={{ fontStyle: 'italic', color: '#4b5a3f' }}>{d}</div>)}</td>
                   <td style={{ textAlign: 'right' }}>{i.price == null ? 'Por confirmar' : money(i.price)}</td>
                   <td style={{ textAlign: 'right' }}>{i.price == null ? 'Por confirmar' : money(i.price * i.qty)}</td>
                 </tr>

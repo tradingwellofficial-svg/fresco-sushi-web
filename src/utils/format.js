@@ -38,3 +38,9 @@ export function calcTotals(items, service, fee) {
   const pending = items.filter((i) => i.price == null);
   return { subtotal, delivery, total: subtotal + delivery, pending };
 }
+
+// Líneas de detalle de un ítem: opciones elegidas y nota. Se usa en carrito, factura, resumen y WhatsApp.
+export const itemDetails = (it) => [
+  ...(it.opts || []).filter((o) => o.values && o.values.length).map((o) => `${o.label}: ${o.values.join(', ')}`),
+  ...(it.note ? [`Nota: ${it.note}`] : []),
+];

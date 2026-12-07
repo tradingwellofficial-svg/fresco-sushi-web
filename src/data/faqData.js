@@ -7,5 +7,6 @@ export const FAQ = [
   { q: '¿Cuál es la diferencia entre roles naturales y tempurizados?', a: 'Los roles naturales traen 10 piezas y se arman con topping. Los tempurizados traen 12 piezas y van apanados en tempura. Todos cuestan $5.99.' },
   { q: '¿Cómo reservo una mesa?', a: 'En tu pedido elige "Comer en el local", indica fecha, hora estimada y cantidad de personas. La reserva llega a recepción junto con tu pedido por WhatsApp.' },
   { q: '¿Qué métodos de pago aceptan?', a: 'Pago Móvil Banesco (con datos para copiar y pegar) y efectivo en dólares o bolívares.' },
+  { q: '¿Por qué debo consultar por WhatsApp antes de pagar?', a: 'Para asegurarnos de que todo lo que pediste está disponible. Envías tu pedido por WhatsApp, esperas nuestra respuesta, y solo entonces confirmas y pagas. Si cambias algo después de consultar, debes consultar de nuevo.' },
   { q: '¿Cómo recibo mi factura?', a: 'Al confirmar tu pedido y llenar 3 datos, generamos tu factura digital. La descargas en PDF o imagen JPG.' },
 ];

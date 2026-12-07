@@ -24,3 +24,14 @@ export const BUSINESS = {
     holder: env.VITE_PM_HOLDER || '',
   },
 };
+
+// Mensajes de WhatsApp: edita aquí el número y los textos fijos de la consulta previa.
+export const WHATSAPP = {
+  number: BUSINESS.whatsapp,
+  consult: {
+    title: 'CONSULTA DE DISPONIBILIDAD',
+    intro: 'Hola, antes de pagar quisiera confirmar que tienen disponibles estos productos:',
+    closing: '¿Me confirman si todo está disponible o si hay algún ajuste? Gracias.',
+  },
+  cancel: { title: 'CANCELACIÓN DE PEDIDO' },
+};

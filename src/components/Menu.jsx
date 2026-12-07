@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { LayoutGrid, List, Plus, Search, X, Minus } from 'lucide-react';
-import { CATEGORIES, MENU, COMBO_ROLES } from '../data/menuData';
+import { CATEGORIES, MENU, COMBO_ROLES, getOptions, hasRequired } from '../data/menuData';
+import ItemOptionsModal from './ItemOptionsModal';
 import { money, normalize } from '../utils/format';
 import { useCart } from '../context/CartContext';
 
@@ -33,7 +34,7 @@ function Card({ item, onAdd }) {
       <p className="mt-2 text-sm text-brand-dark/80">{item.ingredients}</p>
       {item.topping && <p className="mt-1 text-sm"><span className="font-semibold">Topping:</span> {item.topping}</p>}
       <button onClick={() => onAdd(item)} className="btn btn-primary mt-4 self-start">
-        <Plus size={16} /> {item.picks ? 'Elegir roles' : 'Agregar'}
+        <Plus size={16} /> {item.picks ? 'Elegir roles' : hasRequired(item) ? 'Elegir opciones' : 'Agregar'}
       </button>
     </article>
   );
@@ -106,6 +107,7 @@ export default function Menu() {
   const [cat, setCat] = useState('all');
   const [q, setQ] = useState('');
   const [combo, setCombo] = useState(null);
+  const [optItem, setOptItem] = useState(null);
 
   const items = useMemo(() => {
     const nq = normalize(q);
@@ -113,7 +115,11 @@ export default function Menu() {
       (!nq || normalize(`${i.name} ${i.ingredients} ${i.topping || ''}`).includes(nq)));
   }, [cat, q]);
 
-  const add = (item) => (item.picks ? setCombo(item) : dispatch({ type: 'ADD', item }));
+  const add = (item) => {
+    if (item.picks) return setCombo(item);
+    if (hasRequired(item)) return setOptItem(item); // bebidas: se elige antes de agregar
+    dispatch({ type: 'ADD', item });
+  };
 
   return (
     <section id="menu" className="mx-auto max-w-5xl px-4 py-8">
@@ -154,6 +160,11 @@ export default function Menu() {
           </div>
         );
       })}
+      {optItem && (
+        <ItemOptionsModal title={optItem.name} schema={getOptions(optItem)} saveLabel="Agregar al pedido"
+          onSave={({ opts, note }) => { dispatch({ type: 'ADD', item: { ...optItem, opts, note } }); setOptItem(null); }}
+          onClose={() => setOptItem(null)} />
+      )}
       {combo && <ComboModal combo={combo} onClose={() => setCombo(null)} />}
     </section>
   );
