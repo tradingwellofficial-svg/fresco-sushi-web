@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { ArrowLeft, Instagram, MapPin, ShoppingBag } from 'lucide-react';
+import { Instagram, MapPin, ShoppingBag } from 'lucide-react';
 import { BUSINESS } from './data/config';
 import { useCart } from './context/CartContext';
-import { money, nextOrderNumber } from './utils/format';
+import { useFlow } from './context/FlowContext';
+import { cartSignature, logCancellation, newFolio, STAGES } from './flow/orderFlow';
+import { money } from './utils/format';
 import Menu from './components/Menu';
 import CartPanel from './components/CartPanel';
 import CustomerForm from './components/CustomerForm';
-import Invoice from './components/Invoice';
-import Payment from './components/Payment';
 import FAQ from './components/FAQ';
 import Chatbot from './components/Chatbot';
+import { CancelDialog, CancelledScreen, ConsultScreen, FinalScreen, PaymentScreen } from './components/FlowScreens';
 
 function Logo() {
   return (
@@ -23,36 +24,59 @@ function Logo() {
 
 export default function App() {
   const cart = useCart();
+  const { flow, dispatch: flowDispatch } = useFlow();
   const [cartOpen, setCartOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [client, setClient] = useState(null);
-  const [order, setOrder] = useState(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
 
-  const issue = (f) => {
+  // Estado 1 -> 2: congela el pedido, genera el folio y pasa a la pantalla de consulta por WhatsApp.
+  const startConsult = (f) => {
     setClient(f);
-    setOrder({
-      number: nextOrderNumber(),
-      issuedAt: new Date().toISOString(),
-      client: { name: f.name, doc: `${f.prefix}-${f.doc}`, phone: f.phone },
-      service: { ...cart.service },
-      items: cart.items.map((i) => ({ ...i })),
-      totals: { ...cart.totals },
+    flowDispatch({
+      type: 'START_CONSULT',
+      folio: newFolio(),
+      sig: cartSignature(cart.items, cart.service),
+      snapshot: {
+        client: { name: f.name, doc: `${f.prefix}-${f.doc}`, phone: f.phone },
+        service: { ...cart.service },
+        items: cart.items.map((i) => ({ ...i })),
+        totals: { ...cart.totals },
+      },
     });
     setFormOpen(false); setCartOpen(false);
     window.scrollTo({ top: 0 });
   };
 
-  if (order) {
-    return (
-      <main className="mx-auto max-w-md px-4 py-5">
-        <button className="btn btn-ghost mb-4" onClick={() => { setOrder(null); setCartOpen(true); }}><ArrowLeft size={16} /> Editar pedido</button>
-        <h1 className="mb-3 text-xl font-extrabold">Tu factura digital</h1>
-        <Invoice order={order} />
-        <Payment order={order} />
-        <button className="btn btn-ghost mt-4 w-full" onClick={() => { cart.dispatch({ type: 'CLEAR' }); setOrder(null); }}>Empezar un pedido nuevo</button>
-      </main>
-    );
-  }
+  const editOrder = () => {
+    flowDispatch({ type: 'BACK_TO_DRAFT', notice: 'Puedes editar tu pedido. Para confirmar deberás consultar a WhatsApp de nuevo.' });
+    setCartOpen(true);
+  };
+
+  const cancelOrder = (reason, detail) => {
+    const at = new Date().toISOString();
+    logCancellation({ folio: flow.folio, orderNumber: flow.order?.number || null, stage: flow.stage, reason, detail, at });
+    flowDispatch({ type: 'CANCEL', reason, detail, at });
+    setCancelOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  const newOrder = () => {
+    cart.dispatch({ type: 'CLEAR' });
+    flowDispatch({ type: 'RESET' });
+    setClient(null);
+  };
+
+  const dialog = cancelOpen && <CancelDialog flow={flow} onConfirm={cancelOrder} onClose={() => setCancelOpen(false)} />;
+
+  if (flow.stage === STAGES.PENDING)
+    return <><ConsultScreen flow={flow} dispatch={flowDispatch} onEdit={editOrder} onCancel={() => setCancelOpen(true)} />{dialog}</>;
+  if (flow.stage === STAGES.FINAL)
+    return <><FinalScreen flow={flow} dispatch={flowDispatch} onEdit={editOrder} onCancel={() => setCancelOpen(true)} />{dialog}</>;
+  if (flow.stage === STAGES.PAYMENT)
+    return <><PaymentScreen flow={flow} onCancel={() => setCancelOpen(true)} />{dialog}</>;
+  if (flow.stage === STAGES.CANCELLED)
+    return <CancelledScreen flow={flow} onNew={newOrder} />;
 
   return (
     <>
@@ -70,7 +94,7 @@ export default function App() {
         <section className="bg-brand-dark text-white">
           <div className="mx-auto max-w-5xl px-4 py-12">
             <h1 className="max-w-xl text-4xl font-extrabold leading-tight">{BUSINESS.slogan}</h1>
-            <p className="mt-3 max-w-md text-base text-white/80">Sushi y ensaladas en Barquisimeto. Arma tu pedido, recibe tu factura y paga sin esperar a que te respondan.</p>
+            <p className="mt-3 max-w-md text-base text-white/80">Sushi y ensaladas en Barquisimeto. Arma tu pedido, confírmalo con nosotros por WhatsApp y paga sin sorpresas.</p>
             <div className="mt-6 flex flex-wrap gap-2">
               <a href="#menu" className="btn bg-brand-lime text-brand-dark">Ver la carta</a>
               <button className="btn border border-white/30 text-white" onClick={() => setCartOpen(true)}>Ver mi pedido</button>
@@ -98,7 +122,7 @@ export default function App() {
 
       <Chatbot raised={cart.count > 0} />
       <CartPanel open={cartOpen} onClose={() => setCartOpen(false)} onConfirm={() => setFormOpen(true)} />
-      {formOpen && <CustomerForm initial={client} onSubmit={issue} onClose={() => setFormOpen(false)} />}
+      {formOpen && <CustomerForm initial={client} onSubmit={startConsult} onClose={() => setFormOpen(false)} />}
     </>
   );
 }

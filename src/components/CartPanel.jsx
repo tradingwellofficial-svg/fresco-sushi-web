@@ -1,8 +1,11 @@
 import { lazy, Suspense, useState } from 'react';
-import { Minus, Plus, Store, Truck, Utensils, X } from 'lucide-react';
+import { Minus, Plus, SlidersHorizontal, Store, Truck, Utensils, X } from 'lucide-react';
 import { BUSINESS } from '../data/config';
+import { getItem, getOptions } from '../data/menuData';
 import { useCart } from '../context/CartContext';
-import { itemLine, money } from '../utils/format';
+import { useFlow } from '../context/FlowContext';
+import { itemDetails, itemLine, money } from '../utils/format';
+import ItemOptionsModal from './ItemOptionsModal';
 
 const MapPicker = lazy(() => import('./MapPicker'));
 
@@ -26,7 +29,9 @@ export function validateService(s) {
 
 export default function CartPanel({ open, onClose, onConfirm }) {
   const { items, service, totals, dispatch } = useCart();
+  const { flow, dispatch: flowDispatch } = useFlow();
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(null); // línea que se está personalizando
   if (!open) return null;
   const set = (patch) => dispatch({ type: 'SERVICE', patch });
   const today = new Date().toISOString().slice(0, 10);
@@ -47,8 +52,15 @@ export default function CartPanel({ open, onClose, onConfirm }) {
         </header>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-4">
+          {flow.notice && (
+            <div role="status" className="flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+              <span>{flow.notice}</span>
+              <button aria-label="Cerrar aviso" onClick={() => flowDispatch({ type: 'DISMISS_NOTICE' })}><X size={16} /></button>
+            </div>
+          )}
+
           {items.length === 0 ? (
-            <p className="py-10 text-center text-sm text-brand-dark/70">Tu pedido está vacío. Agrega roles, combos o ensaladas desde la carta.</p>
+            <p className="py-10 text-center text-sm text-brand-dark/70">Tu pedido está vacío. Agrega roles, combos, ensaladas o bebidas desde la carta.</p>
           ) : (
             <ul className="space-y-3">
               {items.map((i) => (
@@ -57,11 +69,12 @@ export default function CartPanel({ open, onClose, onConfirm }) {
                     <p className="text-sm font-bold">{itemLine(i)}</p>
                     <p className="text-sm font-bold">{i.price == null ? 'Consultar' : money(i.price * i.qty)}</p>
                   </div>
+                  {itemDetails(i).map((d) => <p key={d} className="text-xs italic text-brand-dark/70">{d}</p>)}
                   <div className="mt-2 flex items-center gap-2">
                     <button aria-label="Quitar uno" className="btn btn-ghost !p-1.5" onClick={() => dispatch({ type: 'QTY', key: i.key, delta: -1 })}><Minus size={14} /></button>
                     <span className="w-5 text-center text-sm font-bold">{i.qty}</span>
                     <button aria-label="Sumar uno" className="btn btn-ghost !p-1.5" onClick={() => dispatch({ type: 'QTY', key: i.key, delta: 1 })}><Plus size={14} /></button>
-                    <input className="field !py-1.5 text-xs" placeholder='Nota (ej. "Sin cebollín")' value={i.note} onChange={(e) => dispatch({ type: 'NOTE', key: i.key, note: e.target.value })} aria-label={`Nota para ${i.name}`} />
+                    <button className="btn btn-ghost ml-auto !px-3 !py-1.5 text-xs" onClick={() => setEditing(i)}><SlidersHorizontal size={14} /> Personalizar</button>
                   </div>
                 </li>
               ))}
@@ -108,11 +121,25 @@ export default function CartPanel({ open, onClose, onConfirm }) {
           <div className="flex justify-between text-sm"><span>Subtotal</span><span>{money(totals.subtotal)}</span></div>
           {totals.delivery > 0 && <div className="flex justify-between text-sm"><span>Delivery</span><span>{money(totals.delivery)}</span></div>}
           <div className="flex justify-between text-lg font-extrabold"><span>Total</span><span>{money(totals.total)}</span></div>
-          {totals.pending.length > 0 && <p className="text-xs text-brand-dark/70">Hay platos sin precio publicado. Te confirmamos su valor por WhatsApp.</p>}
+          {totals.pending.length > 0 && <p className="text-xs text-brand-dark/70">Hay productos sin precio publicado. Te confirmamos su valor por WhatsApp.</p>}
           {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
-          <button onClick={confirm} className="btn btn-primary w-full">Confirmar pedido</button>
+          <button onClick={confirm} className="btn btn-primary w-full">Consultar disponibilidad por WhatsApp</button>
+          <p className="text-center text-xs text-brand-dark/60">Todavía no se paga: primero confirmamos que todo esté disponible.</p>
         </footer>
       </div>
+
+      {editing && (
+        <ItemOptionsModal
+          title={itemLine(editing)}
+          schema={getOptions(getItem(editing.id) || { id: editing.id })}
+          initialOpts={editing.opts}
+          initialNote={editing.note}
+          qty={editing.qty}
+          saveLabel="Guardar cambios"
+          onSave={({ opts, note, scope }) => { dispatch({ type: 'CUSTOMIZE', key: editing.key, scope, opts, note }); setEditing(null); }}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }

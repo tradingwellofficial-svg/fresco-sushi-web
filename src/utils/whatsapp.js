@@ -1,18 +1,20 @@
-import { BUSINESS } from '../data/config';
-import { itemLine, mapsLink, money, modeLabel, formatDateTime } from './format';
+import { BUSINESS, WHATSAPP } from '../data/config';
+import { itemDetails, itemLine, mapsLink, money, modeLabel, formatDateTime } from './format';
 
-export function buildWhatsAppMessage(order, payment) {
-  const { client, service, items, totals } = order;
+export const whatsappUrl = (text) => `https://wa.me/${WHATSAPP.number}?text=${encodeURIComponent(text)}`;
+
+function itemLines(items) {
   const L = [];
-  L.push(`🍣 *NUEVO PEDIDO #${order.number}*`);
-  L.push(`🕒 ${formatDateTime(order.issuedAt)}`);
-  L.push('');
-  L.push('👤 *CLIENTE*');
-  L.push(`Nombre: ${client.name}`);
-  L.push(`C.I./RIF: ${client.doc}`);
-  L.push(`Teléfono: ${client.phone}`);
-  L.push('');
-  L.push(`📍 *MODALIDAD:* ${modeLabel(service)}`);
+  items.forEach((i) => {
+    const price = i.price == null ? 'precio por confirmar' : money(i.price * i.qty);
+    L.push(`• ${i.qty} x ${itemLine(i)} - ${price}`);
+    itemDetails(i).forEach((d) => L.push(`   _${d}_`));
+  });
+  return L;
+}
+
+function serviceLines(service) {
+  const L = [`📍 *MODALIDAD:* ${modeLabel(service)}`];
   if (service.mode === 'dine') {
     L.push(`Fecha: ${service.date}  Hora: ${service.time}`);
     L.push(`Personas: ${service.people}`);
@@ -21,16 +23,56 @@ export function buildWhatsAppMessage(order, payment) {
     L.push(`Dirección: ${service.reference}`);
     L.push(`Ubicación GPS: ${mapsLink(service.coords)}`);
   }
-  L.push('');
-  L.push('🧾 *PEDIDO*');
-  items.forEach((i) => {
-    const price = i.price == null ? 'precio por confirmar' : money(i.price * i.qty);
-    L.push(`• ${i.qty} x ${itemLine(i)} - ${price}`);
-    if (i.note) L.push(`   _Nota: ${i.note}_`);
-  });
-  L.push('');
+  return L;
+}
+
+function totalLines(totals) {
+  const L = [];
   if (totals.delivery) L.push(`Delivery: ${money(totals.delivery)}`);
   L.push(`💰 *TOTAL: ${money(totals.total)}*${totals.pending.length ? ' + ítems por confirmar' : ''}`);
+  return L;
+}
+
+// Paso 2: consulta de disponibilidad ANTES de pagar. `order` = { folio, client, service, items, totals }.
+export function buildConsultMessage(order) {
+  const { client, service, items, totals, folio } = order;
+  return [
+    `🍣 *${WHATSAPP.consult.title}*`,
+    `Folio: *${folio}*`,
+    '',
+    WHATSAPP.consult.intro,
+    '',
+    `👤 ${client.name}, tel. ${client.phone}`,
+    ...serviceLines(service),
+    '',
+    '🧾 *PEDIDO*',
+    ...itemLines(items),
+    '',
+    ...totalLines(totals),
+    '',
+    WHATSAPP.consult.closing,
+  ].join('\n');
+}
+
+// Paso final: notificación del pedido confirmado, con el método de pago elegido.
+export function buildWhatsAppMessage(order, payment) {
+  const { client, service, items, totals } = order;
+  const L = [];
+  L.push(`🍣 *NUEVO PEDIDO #${order.number}*`);
+  if (order.folio) L.push(`Folio de consulta: ${order.folio}`);
+  L.push(`🕒 ${formatDateTime(order.issuedAt)}`);
+  L.push('');
+  L.push('👤 *CLIENTE*');
+  L.push(`Nombre: ${client.name}`);
+  L.push(`C.I./RIF: ${client.doc}`);
+  L.push(`Teléfono: ${client.phone}`);
+  L.push('');
+  L.push(...serviceLines(service));
+  L.push('');
+  L.push('🧾 *PEDIDO*');
+  L.push(...itemLines(items));
+  L.push('');
+  L.push(...totalLines(totals));
   L.push('');
   L.push('💳 *PAGO*');
   if (payment.method === 'pagomovil') {
@@ -44,5 +86,12 @@ export function buildWhatsAppMessage(order, payment) {
   return L.join('\n');
 }
 
-export const whatsappUrl = (text) =>
-  `https://wa.me/${BUSINESS.whatsapp}?text=${encodeURIComponent(text)}`;
+export function buildCancelMessage(c) {
+  return [
+    `❌ *${WHATSAPP.cancel.title}*`,
+    `Folio: ${c.folio}`,
+    c.orderNumber ? `Pedido: #${c.orderNumber}` : null,
+    `Motivo: ${c.reason}${c.detail ? ` (${c.detail})` : ''}`,
+    `Hola, cancelo este pedido. Gracias, ${BUSINESS.name}.`,
+  ].filter(Boolean).join('\n');
+}
